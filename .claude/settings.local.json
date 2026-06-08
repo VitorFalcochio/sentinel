@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mkdir -p apps/web apps/api packages/shared-types packages/config docs scripts)",
+      "Bash(npm install *)",
+      "Bash(wait)",
+      "Bash(cd /c/Projetos/Sentinel/apps/web && ls -la node_modules | head -20)",
+      "Read(//c/c/Projetos/Sentinel/apps/web/**)",
+      "Bash(tee /tmp/files.txt)",
+      "Bash(cat /tmp/files.txt | head -70)",
+      "Read(//tmp/**)",
+      "Bash(git add *)",
+      "Bash(git commit -m 'Initial commit: Sentinel MVP - Complete monorepo with Next.js frontend, FastAPI backend, and design system *)"
+    ],
+    "additionalDirectories": [
+      "C:\\Projetos\\Sentinel\\apps"
+    ]
+  }
+}

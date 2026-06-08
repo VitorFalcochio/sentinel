@@ -1,0 +1,25 @@
+{
+  "name": "sentinel",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sentinel - Financial Defense Platform for Businesses",
+  "workspaces": [
+    "apps/web",
+    "apps/api",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"yarn workspace sentinel-web dev\" \"yarn workspace sentinel-api dev\"",
+    "dev:web": "yarn workspace sentinel-web dev",
+    "dev:api": "yarn workspace sentinel-api dev",
+    "build": "yarn workspaces run build",
+    "build:web": "yarn workspace sentinel-web build",
+    "build:api": "echo 'No build needed for FastAPI'",
+    "lint": "yarn workspaces run lint",
+    "test": "yarn workspaces run test",
+    "type-check": "yarn workspace sentinel-web type-check"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
