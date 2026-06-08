@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { ImportsProvider } from '@/lib/context';
+import { AuthProvider } from '@/lib/auth-context';
 
 export const metadata: Metadata = {
   title: 'Sentinel - Defesa Financeira para Empresas',
@@ -20,7 +21,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="bg-background text-text-primary antialiased">
-        <ImportsProvider>{children}</ImportsProvider>
+        <AuthProvider>
+          <ImportsProvider>{children}</ImportsProvider>
+        </AuthProvider>
       </body>
     </html>
   );

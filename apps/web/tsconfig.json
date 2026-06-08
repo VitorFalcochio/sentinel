@@ -27,13 +27,10 @@
     "sourceMap": true,
     "paths": {
       "@/*": [
-        "./*"
+        "./src/*"
       ],
       "@/components/*": [
         "./src/components/*"
-      ],
-      "@/pages/*": [
-        "./src/pages/*"
       ],
       "@/lib/*": [
         "./src/lib/*"

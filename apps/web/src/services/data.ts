@@ -166,6 +166,6 @@ export async function getTransactionsByAnomalyId(
   await new Promise((resolve) => setTimeout(resolve, 100));
   const anomaly = mockAnomalies.find((a) => a.id === anomalyId);
   if (!anomaly) return [];
-  const relatedIds = anomaly.metadata.related_transactions || [anomaly.primary_transaction_id];
+  const relatedIds = (anomaly.metadata.related_transactions as string[]) || [anomaly.primary_transaction_id];
   return mockRecentTransactions.filter((t) => relatedIds.includes(t.id));
 }

@@ -2,14 +2,23 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '@/lib/auth-context';
+import { useProfile } from '@/lib/use-profile';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/Card';
 import { Button } from '@/components/Button';
 import { SentinelLogo } from '@/components/SentinelLogo';
 import { CheckCircle } from 'lucide-react';
+import { createClient } from '@/lib/supabase';
 
 export default function OnboardingPage() {
   const router = useRouter();
+  const { user } = useAuth();
+  const { profile } = useProfile();
+  const supabase = createClient();
+
   const [step, setStep] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
   const [formData, setFormData] = useState({
     companyName: '',
     cnpj: '',
@@ -17,6 +26,7 @@ export default function OnboardingPage() {
     employeeRange: '',
     monthlyTransactionRange: '',
     financialSystem: '',
+    userName: user?.user_metadata?.name || '',
     userRole: '',
   });
 
@@ -27,21 +37,93 @@ export default function OnboardingPage() {
 
   const handleNext = (e?: React.MouseEvent<HTMLButtonElement>) => {
     e?.preventDefault();
+    setError('');
 
     if (step === 1) {
       if (!formData.companyName.trim()) {
-        alert('Por favor, digite o nome da empresa');
+        setError('Nome da empresa é obrigatório');
+        return;
+      }
+      if (!formData.sector) {
+        setError('Setor é obrigatório');
+        return;
+      }
+      if (!formData.employeeRange) {
+        setError('Quantidade de funcionários é obrigatória');
         return;
       }
       setStep(2);
     } else if (step === 2) {
+      if (!formData.userName.trim()) {
+        setError('Seu nome é obrigatório');
+        return;
+      }
+      if (!formData.userRole) {
+        setError('Seu cargo é obrigatório');
+        return;
+      }
       setStep(3);
     }
   };
 
   const handleSubmit = async () => {
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    router.push('/app');
+    if (!user) {
+      setError('Usuário não autenticado');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setError('');
+
+      // Criar empresa
+      const { data: company, error: companyError } = await supabase
+        .from('companies')
+        .insert({
+          name: formData.companyName,
+          document: formData.cnpj || null,
+          sector: formData.sector,
+          employee_range: formData.employeeRange,
+          monthly_transaction_range: formData.monthlyTransactionRange || null,
+          financial_system: formData.financialSystem || null,
+        })
+        .select()
+        .single();
+
+      if (companyError) throw companyError;
+
+      // Atualizar perfil com empresa e marcar onboarding como completo
+      const { error: profileError } = await supabase
+        .from('profiles')
+        .update({
+          company_id: company.id,
+          name: formData.userName,
+          onboarding_completed: true,
+        })
+        .eq('auth_user_id', user.id);
+
+      if (profileError) throw profileError;
+
+      // Registrar auditoria
+      await supabase.from('audit_logs').insert({
+        company_id: company.id,
+        user_id: user.id,
+        action: 'onboarding_completed',
+        entity_type: 'company',
+        entity_id: company.id,
+        metadata: {
+          company_name: formData.companyName,
+          user_name: formData.userName,
+        },
+      });
+
+      // Redirecionar
+      router.push('/app');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao completar onboarding');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -88,6 +170,12 @@ export default function OnboardingPage() {
           </CardHeader>
 
           <CardContent>
+            {error && (
+              <div className="mb-6 p-3 bg-critical/20 text-critical rounded-lg text-sm">
+                {error}
+              </div>
+            )}
+
             <div className="space-y-6">
               {/* Step 1 */}
               {step === 1 && (
@@ -164,6 +252,34 @@ export default function OnboardingPage() {
                 <>
                   <div>
                     <label className="block text-sm font-medium text-text-primary mb-2">
+                      Seu Nome Completo
+                    </label>
+                    <input
+                      type="text"
+                      name="userName"
+                      value={formData.userName}
+                      onChange={handleChange}
+                      placeholder="Seu nome"
+                      className="w-full px-4 py-2 bg-surface border border-border rounded-lg text-text-primary placeholder-text-secondary focus:outline-none focus:border-primary transition-colors"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-text-primary mb-2">
+                      Seu Cargo
+                    </label>
+                    <input
+                      type="text"
+                      name="userRole"
+                      value={formData.userRole}
+                      onChange={handleChange}
+                      placeholder="Ex: CFO, Contador, Analista"
+                      className="w-full px-4 py-2 bg-surface border border-border rounded-lg text-text-primary placeholder-text-secondary focus:outline-none focus:border-primary transition-colors"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-text-primary mb-2">
                       Média Mensal de Transações
                     </label>
                     <select
@@ -182,7 +298,7 @@ export default function OnboardingPage() {
 
                   <div>
                     <label className="block text-sm font-medium text-text-primary mb-2">
-                      Sistema Financeiro Utilizado
+                      Sistema Financeiro Utilizado (Opcional)
                     </label>
                     <input
                       type="text"
@@ -190,20 +306,6 @@ export default function OnboardingPage() {
                       value={formData.financialSystem}
                       onChange={handleChange}
                       placeholder="Ex: SAP, Oracle, ERP próprio"
-                      className="w-full px-4 py-2 bg-surface border border-border rounded-lg text-text-primary placeholder-text-secondary focus:outline-none focus:border-primary transition-colors"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-text-primary mb-2">
-                      Seu Cargo
-                    </label>
-                    <input
-                      type="text"
-                      name="userRole"
-                      value={formData.userRole}
-                      onChange={handleChange}
-                      placeholder="Ex: CFO, Contador, Analista"
                       className="w-full px-4 py-2 bg-surface border border-border rounded-lg text-text-primary placeholder-text-secondary focus:outline-none focus:border-primary transition-colors"
                     />
                   </div>
@@ -255,6 +357,7 @@ export default function OnboardingPage() {
                       setStep(step - 1);
                     }}
                     type="button"
+                    disabled={loading}
                   >
                     Voltar
                   </Button>
@@ -267,6 +370,7 @@ export default function OnboardingPage() {
                     onClick={(e) => handleNext(e)}
                     className="flex-1"
                     type="button"
+                    disabled={loading}
                   >
                     Próximo
                   </Button>
@@ -277,8 +381,10 @@ export default function OnboardingPage() {
                     onClick={handleSubmit}
                     className="flex-1"
                     type="button"
+                    isLoading={loading}
+                    disabled={loading}
                   >
-                    Começar Análise
+                    {loading ? 'Finalizando...' : 'Começar Análise'}
                   </Button>
                 )}
               </div>

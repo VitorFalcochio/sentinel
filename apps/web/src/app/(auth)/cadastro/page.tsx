@@ -3,8 +3,10 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '@/lib/auth-context';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/Card';
 import { Button } from '@/components/Button';
+import { validateEmail, validatePassword } from '@/lib/validation';
 
 export default function CadastroPage() {
   const [formData, setFormData] = useState({
@@ -17,6 +19,7 @@ export default function CadastroPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const router = useRouter();
+  const { signUp } = useAuth();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target;
@@ -30,6 +33,22 @@ export default function CadastroPage() {
     e.preventDefault();
     setError('');
 
+    // Validações
+    if (!formData.name.trim()) {
+      setError('Nome é obrigatório');
+      return;
+    }
+
+    if (!validateEmail(formData.email)) {
+      setError('E-mail inválido');
+      return;
+    }
+
+    if (!validatePassword(formData.password)) {
+      setError('Senha deve ter no mínimo 8 caracteres, incluindo letra maiúscula, minúscula e número');
+      return;
+    }
+
     if (formData.password !== formData.confirmPassword) {
       setError('As senhas não coincidem');
       return;
@@ -40,11 +59,16 @@ export default function CadastroPage() {
       return;
     }
 
-    setLoading(true);
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    setLoading(false);
-
-    router.push('/onboarding');
+    try {
+      setLoading(true);
+      await signUp(formData.email, formData.password, formData.name);
+      // Redirecionar para confirmar email ou onboarding
+      router.push('/onboarding');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao criar conta');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

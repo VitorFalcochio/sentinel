@@ -9,11 +9,11 @@ import {
   FileText,
   Zap,
   Settings,
-  LogOut,
   Lock,
   Shield,
 } from 'lucide-react';
 import { SentinelLogo } from './SentinelLogo';
+import { LogoutButton } from './LogoutButton';
 
 const menuItems = [
   {
@@ -130,10 +130,7 @@ export function Sidebar() {
               <span>Configurações</span>
             </Link>
 
-            <button className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-text-secondary hover:text-critical hover:bg-surface-elevated transition-colors">
-              <LogOut size={18} />
-              <span>Sair</span>
-            </button>
+            <LogoutButton />
           </div>
         </div>
       </nav>

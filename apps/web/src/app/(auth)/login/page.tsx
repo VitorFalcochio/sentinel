@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '@/lib/auth-context';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/Card';
 import { Button } from '@/components/Button';
 
@@ -10,16 +11,32 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
   const router = useRouter();
+  const { signIn } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
+    setError('');
 
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    if (!email || !password) {
+      setError('E-mail e senha são obrigatórios');
+      return;
+    }
 
-    setLoading(false);
-    router.push('/app');
+    try {
+      setLoading(true);
+      await signIn(email, password);
+      router.push('/app');
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Erro ao fazer login. Verifique suas credenciais.'
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -30,6 +47,12 @@ export default function LoginPage() {
       </CardHeader>
 
       <CardContent>
+        {error && (
+          <div className="mb-4 p-3 bg-critical/20 text-critical rounded-lg text-sm">
+            {error}
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-text-primary mb-2">E-mail</label>
@@ -40,6 +63,7 @@ export default function LoginPage() {
               placeholder="seu@email.com"
               className="w-full px-4 py-2 bg-surface border border-border rounded-lg text-text-primary placeholder-text-secondary focus:outline-none focus:border-primary transition-colors"
               required
+              disabled={loading}
             />
           </div>
 
@@ -52,8 +76,13 @@ export default function LoginPage() {
               placeholder="••••••••"
               className="w-full px-4 py-2 bg-surface border border-border rounded-lg text-text-primary placeholder-text-secondary focus:outline-none focus:border-primary transition-colors"
               required
+              disabled={loading}
             />
           </div>
+
+          <Link href="/recuperar-senha" className="text-sm text-primary hover:text-primary-light">
+            Esqueceu a senha?
+          </Link>
 
           <Button variant="primary" type="submit" size="lg" isLoading={loading} className="w-full">
             Entrar

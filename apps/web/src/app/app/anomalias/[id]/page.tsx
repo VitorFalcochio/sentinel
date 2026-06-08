@@ -94,7 +94,7 @@ export default function AnomalyDetailPage() {
             {getRiskLabel(anomaly.risk_level)}
           </Badge>
           {anomaly.status === 'open' && (
-            <Badge variant="warning">
+            <Badge variant="medium">
               Aberto
             </Badge>
           )}
